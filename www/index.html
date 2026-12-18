@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ضربه آزاد حرفه‌ای</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#07111e;font-family:Tahoma,sans-serif;color:#fff;touch-action:none}
+#wrap{position:relative;width:100%;height:100%}canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
+.pill{background:rgba(7,17,30,.72);border:1px solid rgba(255,255,255,.16);padding:6px 12px;border-radius:14px;font-size:13px;display:flex;gap:10px}
+.pill b{color:#ffd84d}.btns{pointer-events:auto;display:flex;gap:6px}
+button{background:rgba(14,32,54,.85);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:7px 11px;font-family:inherit;font-size:12px}
+button.act{background:linear-gradient(135deg,#00c853,#009624)}
+.bar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:min(94%,460px);display:flex;gap:8px;align-items:center;background:rgba(7,17,30,.78);border:1px solid rgba(255,255,255,.16);padding:8px 12px;border-radius:16px;z-index:5}
+.ctrl{flex:1;font-size:11px;color:#cbd5e1}input[type=range]{width:100%;accent-color:#00e676}
+#msg{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;font-size:clamp(28px,7vw,46px);font-weight:900;text-shadow:0 4px 20px #000;transition:.2s;z-index:6;white-space:nowrap}
+#msg.show{opacity:1}.tip{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px;white-space:nowrap}
+</style></head><body><div id="wrap"><canvas id="c"></canvas>
+<div class="hud"><div class="pill"><span>مرحله <b id="st">۱</b></span><span>امتیاز <b id="sc">۰</b></span><span>رکورد <b id="hi">۰</b></span><span>توپ <b id="bl">۵</b></span><span>باد <b id="wd">۰</b></span></div>
+<div class="btns"><button id="mdBtn">تمرین</button><button id="auBtn">صدا: روشن</button><button id="rsBtn">شروع مجدد</button></div></div>
+<div id="msg"></div><div class="tip">به سمت دروازه بکش؛ برای کات مسیر را خم کن</div>
+<div class="bar"><div class="ctrl">قدرت: <b id="pwT">78%</b><input id="pw" type="range" min="45" max="100" value="78"></div>
+<div class="ctrl">کات: <b id="cvT">0</b><input id="cv" type="range" min="-100" max="100" value="0"></div>
+<button id="kickBtn" class="act">شوت</button></div></div>
+<script>
+(()=>{const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+let W,H,dpr;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let stage=1,score=0,balls=5,wind=0,practice=false,audioOn=true,AC=null,hi=+localStorage.getItem('fk_hi')||0;
+let ball,keeper,wall,swipe=null,anim=null,msgT=0;
+function resetBall(){ball={px:.5,py:.82,z:0,vx:0,vy:0,vz:0,r:16,flying:false};keeper={px:.5,tx:.5};wall=[];const n=Math.min(2+stage,5);for(let i=0;i<n;i++)wall.push(.38+i*.07);wind=practice?0:Math.round((Math.random()*2-1)*Math.min(stage,6));hud()}
+function hud(){$('st').textContent=fa(stage);$('sc').textContent=fa(score);$('hi').textContent=fa(hi);$('bl').textContent=fa(practice?'∞':balls);$('wd').textContent=fa(wind)}
+function beep(f,d=.12){if(!audioOn)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function show(t){const m=$('msg');m.textContent=t;m.classList.add('show');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('show'),1400)}
+function shoot(dx,dy,curve){if(ball.flying)return;const pw=+$('pw').value/100;ball.flying=true;ball.vx=dx*.0016+curve*.000012;ball.vy=-.011*pw-Math.min(.004,Math.abs(dy)*.00001);ball.vz=.16*pw;beep(180,.08);keeper.tx=.32+Math.random()*.36}
+function endShot(goal,why){ball.flying=false;if(goal){score+=100+stage*20;beep(880,.25);show('گل! ⚽')}else{beep(140,.2);show(why)}if(score>hi){hi=score;localStorage.setItem('fk_hi',hi)}
+ if(!practice){balls--;if(balls<=0){if(score>=stage*150){stage++;balls=5;show('مرحله بعد! 🎉')}else{show('تمام شد؛ دوباره تلاش کن');stage=1;score=0;balls=5}}}setTimeout(resetBall,900);hud()}
+function step(){if(ball&&ball.flying){ball.px+=ball.vx+wind*.00004;ball.py+=ball.vy;ball.z+=ball.vz;ball.vz-=.012;ball.vx+= (+$('cv').value)*.0000006;keeper.px+=(keeper.tx-keeper.px)*.08;
+ // wall collision
+ if(ball.py<.55&&ball.py>.48&&ball.z<.55&&wall.some(w=>Math.abs(ball.px-w)<.035))return endShot(false,'به دیوار خورد!');
+ if(ball.py<=.24){const inGoal=ball.px>.30&&ball.px<.70&&ball.z<1.15;const saved=inGoal&&Math.abs(ball.px-keeper.px)<.09&&ball.z<.8;return endShot(inGoal&&!saved,saved?'دروازه‌بان گرفت! 🧤':'بیرون رفت!')}
+ if(ball.px<0||ball.px>1||ball.z<0)return endShot(false,'بیرون رفت!')}}
+function draw(){ // sky + pitch
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1a33');g.addColorStop(.35,'#123');g.addColorStop(.36,'#1b7a3d');g.addColorStop(1,'#0d4d24');x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<6;i++)if(i%2)x.fillRect(0,H*(.36+i*.11),W,H*.11);
+ // goal
+ const gx=W*.30,gy=H*.13,gw=W*.40,gh=H*.15;x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(gx,gy,gw,gh);
+ x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=1;for(let i=1;i<8;i++){x.beginPath();x.moveTo(gx+gw*i/8,gy);x.lineTo(gx+gw*i/8,gy+gh);x.stroke()}for(let i=1;i<4;i++){x.beginPath();x.moveTo(gx,gy+gh*i/4);x.lineTo(gx+gw,gy+gh*i/4);x.stroke()}
+ // keeper
+ const kx=keeper.px*W,ky=H*.24;x.fillStyle='#ff7043';x.beginPath();x.arc(kx,ky-26,11,0,7);x.fill();x.fillRect(kx-14,ky-16,28,34);x.fillRect(kx-30,ky-12,16,7);x.fillRect(kx+14,ky-12,16,7);
+ // wall
+ wall.forEach(w=>{const wx=w*W,wy=H*.52;x.fillStyle='#1565c0';x.beginPath();x.arc(wx,wy-30,10,0,7);x.fill();x.fillRect(wx-12,wy-21,24,36)});
+ // ball (shrinks with distance, rises with z)
+ const bx=ball.px*W,by=ball.py*H-ball.z*H*.10,scale=.45+(ball.py-.24);const r=Math.max(6,17*scale);
+ x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(bx,ball.py*H+6,r,r*.35,0,0,7);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(bx,by,r,0,7);x.fill();x.fillStyle='#222';x.beginPath();x.arc(bx,by,r*.38,0,7);x.fill();
+ if(swipe&&swipe.pts.length>1){x.strokeStyle='#ffd84d';x.lineWidth=3;x.beginPath();swipe.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}
+ step();requestAnimationFrame(draw)}
+c.addEventListener('pointerdown',e=>{swipe={pts:[[e.clientX,e.clientY]]}});
+c.addEventListener('pointermove',e=>{if(swipe)swipe.pts.push([e.clientX,e.clientY])});
+c.addEventListener('pointerup',e=>{if(!swipe)return;const p=swipe.pts,a=p[0],b=p[p.length-1];const mid=p[Math.floor(p.length/2)];const curve=(mid[0]-(a[0]+b[0])/2);$('cv').value=Math.max(-100,Math.min(100,Math.round(curve)));$('cvT').textContent=$('cv').value;if(a[1]-b[1]>40)shoot(b[0]-a[0],b[1]-a[1],curve);swipe=null});
+$('kickBtn').onclick=()=>shoot((Math.random()*80-40),-200,+$('cv').value);
+$('pw').oninput=e=>$('pwT').textContent=e.target.value+'%';$('cv').oninput=e=>$('cvT').textContent=e.target.value;
+$('mdBtn').onclick=e=>{practice=!practice;e.target.textContent=practice?'مسابقه':'تمرین';resetBall()};
+$('auBtn').onclick=e=>{audioOn=!audioOn;e.target.textContent='صدا: '+(audioOn?'روشن':'خاموش')};
+$('rsBtn').onclick=()=>{stage=1;score=0;balls=5;resetBall()};
+resetBall();draw();})();
+</script></body></html>
